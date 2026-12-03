@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>注音首字圖產生器 🎁</title>
+<script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js"></script>
+<style>
+:root{--bg:#fff7f0;--card:#fff;--ink:#5a4a42;--sub:#a08f85;--pink:#ffb7c5;--line:#f3e3d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a2326;--card:#383034;--ink:#f5e9e1;--sub:#b9a9a0;--line:#4a3f43}}
+:root[data-theme="dark"]{--bg:#2a2326;--card:#383034;--ink:#f5e9e1;--sub:#b9a9a0;--line:#4a3f43}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:flex;justify-content:center;padding:20px 14px 40px}
+main{width:100%;max-width:440px}
+h1{font-size:24px;text-align:center;margin:8px 0 4px}
+.sub{text-align:center;color:var(--sub);font-size:14px;margin:0 0 18px}
+.card{background:var(--card);border-radius:24px;padding:20px;margin-bottom:14px;box-shadow:0 6px 0 var(--line)}
+label{font-size:13px;color:var(--sub);display:block;margin:0 0 6px}
+input{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);outline:none;margin-bottom:14px}
+input:focus{border-color:var(--pink)}
+canvas{width:100%;height:auto;border-radius:18px;display:block}
+button{width:100%;margin-top:14px;font:inherit;font-weight:700;font-size:17px;padding:13px;border:0;border-radius:18px;background:var(--pink);color:#6b3a47;cursor:pointer;box-shadow:0 4px 0 #f19cb0}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #f19cb0}
+button:disabled{opacity:.45}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎁 注音首字圖</h1>
+  <p class="sub">輸入想要的禮物，產生可下載的注音圖</p>
+  <div class="card">
+    <label>想要的禮物（形容詞＋名詞）</label>
+    <input id="wish" maxlength="14" placeholder="例如：綠色的花瓶">
+    <label>注音首字（自動產生，可手動修改）</label>
+    <input id="hint" maxlength="14" placeholder="ㄌㄙㄉㄏㄆ" style="margin-bottom:0">
+  </div>
+  <div class="card">
+    <canvas id="cv" width="1080" height="1080"></canvas>
+    <button id="dl" disabled>⬇️ 下載圖片</button>
+  </div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const INIT={b:"ㄅ",p:"ㄆ",m:"ㄇ",f:"ㄈ",d:"ㄉ",t:"ㄊ",n:"ㄋ",l:"ㄌ",g:"ㄍ",k:"ㄎ",h:"ㄏ",j:"ㄐ",q:"ㄑ",x:"ㄒ",r:"ㄖ",z:"ㄗ",c:"ㄘ",s:"ㄙ"};
+const ZERO=[["er","ㄦ"],["ang","ㄤ"],["eng","ㄥ"],["ai","ㄞ"],["ei","ㄟ"],["ao","ㄠ"],["ou","ㄡ"],["an","ㄢ"],["en","ㄣ"],["a","ㄚ"],["o","ㄛ"],["e","ㄜ"]];
+function first(py){
+  py=py.toLowerCase();
+  if(py.startsWith("zh"))return"ㄓ";if(py.startsWith("ch"))return"ㄔ";if(py.startsWith("sh"))return"ㄕ";
+  if(py[0]==="y")return(py[1]==="u"||py.startsWith("yong"))?"ㄩ":"ㄧ";
+  if(py[0]==="w")return"ㄨ";
+  if(INIT[py[0]])return INIT[py[0]];
+  for(const[k,v]of ZERO)if(py.startsWith(k))return v;
+  return"";
+}
+function toHint(t){
+  const zh=[...t].filter(c=>/[\u4e00-\u9fff]/.test(c)).join("");
+  if(!zh||!window.pinyinPro)return"";
+  return pinyinPro.pinyin(zh,{toneType:"none",type:"array"}).map(first).join("");
+}
+
+const FONT='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
+function draw(){
+  const cv=$("cv"),c=cv.getContext("2d"),W=1080,H=1080;
+  const chars=[...$("hint").value.trim()].filter(ch=>ch.trim());
+  c.clearRect(0,0,W,H);
+  c.fillStyle="#fff7f0";c.fillRect(0,0,W,H);
+  c.strokeStyle="#ffb7c5";c.lineWidth=8;c.setLineDash([28,20]);c.lineCap="round";
+  rr(c,40,40,W-80,H-80,60);c.stroke();c.setLineDash([]);
+  c.textAlign="center";c.textBaseline="middle";
+  c.fillStyle="#5a4a42";c.font="bold 72px "+FONT;
+  c.fillText("🎁 猜猜我想要什麼？",W/2,190);
+  c.fillStyle="#a08f85";c.font="38px "+FONT;
+  c.fillText("形容詞＋名詞，每個字的注音第一個符號",W/2,270);
+  if(chars.length){
+    const n=chars.length,per=n<=6?n:Math.ceil(n/2),rows=Math.ceil(n/per),gap=24;
+    const s=Math.min(150,Math.floor((W-200-(per-1)*gap)/per)),ch=Math.round(s*1.15);
+    const totalH=rows*ch+(rows-1)*gap,top=(H-totalH)/2+50;
+    chars.forEach((z,i)=>{
+      const r=Math.floor(i/per),inRow=Math.min(per,n-r*per),idx=i-r*per;
+      const rowW=inRow*s+(inRow-1)*gap,x=(W-rowW)/2+idx*(s+gap),y=top+r*(ch+gap);
+      c.fillStyle="#f0cf86";rr(c,x,y+10,s,ch,s*.28);c.fill();
+      c.fillStyle="#ffe2a8";rr(c,x,y,s,ch,s*.28);c.fill();
+      c.fillStyle="#7a5a1a";c.font="bold "+Math.round(s*.6)+"px "+FONT;
+      c.fillText(z,x+s/2,y+ch/2+4);
+    });
+  }
+  c.fillStyle="#a08f85";c.font="34px "+FONT;
+  c.fillText("交換禮物 🎀",W/2,H-110);
+  $("dl").disabled=!chars.length;
+}
+$("wish").addEventListener("input",()=>{$("hint").value=toHint($("wish").value);draw()});
+$("hint").addEventListener("input",draw);
+$("dl").onclick=()=>{
+  $("cv").toBlob(async b=>{
+    let dls=null;try{dls=window.claude&&await claude.use("downloads")}catch(e){}
+    if(dls){try{await dls.save({filename:"注音首字圖.png",data:b})}catch(e){}return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);
+    a.download="注音首字圖.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  },"image/png");
+};
+draw();
+</script>
+</body>
+</html>
